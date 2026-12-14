@@ -19,9 +19,10 @@ def chargeable_weight(actual_kg, length_cm, width_cm, height_cm):
     return round_up_kg(max(actual_kg, volumetric))
 
 
+
 def parse_amount(text):
     """Convert text such as Rs 1,250 into an integer."""
-    cleaned = text.replace("Rs", "").strip()
+    cleaned = text.replace("Rs", "").replace(",", "").strip()
     return int(cleaned)
 
 
