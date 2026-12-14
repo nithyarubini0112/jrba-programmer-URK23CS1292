@@ -34,3 +34,10 @@ def test_round_up_kg_minimum():
 def test_round_up_kg_integer():
     assert billing.round_up_kg(4) == 4
 
+
+def test_chargeable_weight_uses_higher_volumetric():
+    assert billing.chargeable_weight(2, 40, 30, 20) == 5
+
+
+def test_chargeable_weight_uses_higher_actual():
+    assert billing.chargeable_weight(7.2, 10, 10, 10) == 8
