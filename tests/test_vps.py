@@ -52,3 +52,84 @@ def test_parse_amount_without_comma():
 
 def test_parse_amount_with_spaces():
     assert billing.parse_amount("Rs  2,500 ") == 2500
+
+def test_discount_thresholds():
+    assert billing.discount_percent(4999) == 0
+    assert billing.discount_percent(5000) == 5
+    assert billing.discount_percent(19999) == 5
+    assert billing.discount_percent(20000) == 10
+
+
+
+def test_add_line_creates_independent_lists():
+    first = billing.add_line("Parcel VPS1001", 100)
+    second = billing.add_line("Parcel VPS1002", 90)
+
+    assert len(first) == 1
+    assert len(second) == 1
+    assert second[0]["amount"] == 90
+
+
+def test_add_line_with_existing_list():
+    lines = [{"description": "First", "amount": 100}]
+    result = billing.add_line("Second", 90, lines)
+
+    assert len(result) == 2
+    assert result is lines
+
+
+def test_invoice_total_includes_first_line():
+    result = billing.invoice_total([
+        {"amount": 3000},
+        {"amount": 2500}
+    ])
+
+    assert result == {
+        "subtotal": 5500,
+        "discount": 275,
+        "gst": 940,
+        "total": 6165
+    }
+
+
+def test_invoice_total_single_line():
+    result = billing.invoice_total([{"amount": 4000}])
+
+    assert result == {
+        "subtotal": 4000,
+        "discount": 0,
+        "gst": 720,
+        "total": 4720
+    }
+
+
+def test_invoice_total_empty_list():
+    result = billing.invoice_total([])
+
+    assert result == {
+        "subtotal": 0,
+        "discount": 0,
+        "gst": 0,
+        "total": 0
+    }
+
+def test_export_creates_json_file(tmp_path):
+    import json
+
+    output = tmp_path / "report.json"
+
+    result = vps.main([
+        "export",
+        "data/bookings.csv",
+        str(output)
+    ])
+
+    assert result == 0
+    assert output.exists()
+
+    data = json.loads(output.read_text(encoding="utf-8"))
+
+    assert data["valid_count"] == 11
+    assert len(data["parcels"]) == 11
+    assert "rejected" in data
+    assert "total_charge" in data

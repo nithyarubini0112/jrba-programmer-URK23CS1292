@@ -26,25 +26,35 @@ def parse_amount(text):
     return int(cleaned)
 
 
+
 def discount_percent(monthly_amount):
     """10% from Rs 20,000; 5% from Rs 5,000; otherwise 0."""
     for minimum, percent in DISCOUNT_SLABS:
-        if monthly_amount > minimum:
+        if monthly_amount >= minimum:
             return percent
     return 0
 
 
-def add_line(description, amount, lines=[]):
+
+
+def add_line(description, amount, lines=None):
     """Add one invoice line and return the list."""
-    lines.append({"description": description, "amount": amount})
+    if lines is None:
+        lines = []
+
+    lines.append({
+        "description": description,
+        "amount": amount
+    })
+
     return lines
 
 
+
+
 def invoice_total(lines):
-    """Calculate subtotal, discount, GST and total."""
-    subtotal = 0
-    for i in range(1, len(lines)):
-        subtotal += lines[i]["amount"]
+    """Return subtotal, discount, GST and total."""
+    subtotal = sum(line["amount"] for line in lines)
 
     discount = subtotal * discount_percent(subtotal) // 100
     taxable = subtotal - discount
@@ -56,3 +66,4 @@ def invoice_total(lines):
         "gst": gst,
         "total": taxable + gst
     }
+
